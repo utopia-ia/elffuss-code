@@ -333,6 +333,10 @@ export function startGoal(id, text) { return encola(id, 'goal', text); }
 // Quien sabe leer el proyecto (main.js) registra cómo se ejecuta.
 let hardWorkRunner = null;
 export function setHardWorkRunner(fn) { hardWorkRunner = fn; }
+// Antes de que conteste el modelo, el contexto del mensaje rehecho por quien lo sabe hacer (media-ui.js beforeTurn: el
+// texto de las fotos adjuntas, leído a resolución completa). (text, context, attach, { signal, history }) → context.
+let beforeTurn = null;
+export function setBeforeTurn(fn) { beforeTurn = fn; }
 export function startHardWork(id, text) { return encola(id, 'hard', text); }
 
 // true cuando le toca el turno; false si la parada llega antes.
@@ -420,7 +424,13 @@ async function pump(conv) {
         try {
           if (item.kind === 'goal') await runGoal(conv, item.text, onEvent, { signal });
           else if (item.kind === 'hard' && hardWorkRunner) await hardWorkRunner(conv, item.text, onEvent, { signal });
-          else await conv.agent.handle(item.text, onEvent, { signal, typed: item.typed === true, context: item.context || '', attach: item.attach || null });
+          else {
+            let context = item.context || '';
+            // Si no se pudo, el modelo tiene la línea de siempre; parar a mitad lo dice handle con la señal abortada.
+            if (beforeTurn) try { context = await beforeTurn(item.text, context, item.attach || null, { signal, history: conv.agent.history }); }
+            catch (e) { if (e?.name !== 'AbortError') console.warn('[elffuss] no se pudo leer el texto de las fotos', e); }
+            await conv.agent.handle(item.text, onEvent, { signal, typed: item.typed === true, context, attach: item.attach || null });
+          }
         } finally {
           if (!parada && !signal.aborted) {
             try {

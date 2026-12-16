@@ -3012,6 +3012,9 @@ $('btn-hardwork').addEventListener('click', () => {
   pintaModos();
 });
 
+// El texto de las fotos adjuntas, leído antes de que conteste el modelo (media-ui.js beforeTurn).
+conv.setBeforeTurn(mediaUi.beforeTurn);
+
 // Trabaja el proyecto abierto por partes: trocea, pregunta a cada parte y funde.
 // Corre como un turno MÁS de la conversación (conversations.js → 'hard'): el ■
 // lo para, la conversación se ve ocupada y la pregunta y la respuesta quedan en
